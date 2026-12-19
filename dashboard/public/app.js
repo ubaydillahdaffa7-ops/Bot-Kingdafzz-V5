@@ -1020,7 +1020,7 @@ $('#db-prev').addEventListener('click', () => { state.dbPage--; loadRows(); });
 $('#db-next').addEventListener('click', () => { state.dbPage++; loadRows(); });
 $('#db-add').addEventListener('click', addRow);
 
-$('#db-sql-open').addEventListener('click', () => {
+$('#db-sql-open')?.addEventListener('click', () => {
   state.table = null;
   for (const li of $$('#db-tables li')) li.classList.remove('active');
   $('#db-empty').classList.add('hidden');
