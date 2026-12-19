@@ -15,9 +15,9 @@
 - Semua tombol dashboard dan API secara end-to-end.
 - Supabase memakai project/kredensial pengguna.
 - Pairing WhatsApp nyata dan pemulihan sesi setelah restart.
-- Pairing Telegram Bot API nyata; fitur ini belum diimplementasikan di source V3.
+- Koneksi Telegram Bot API dengan token nyata dan penerimaan command dari chat nyata. Worker yang tersedia adalah bot berbasis token, bukan pairing akun Telegram pribadi.
 - Autentikasi dashboard owner dan operasi tulis remote.
 
 ## Catatan
 
-Hasil tes yang lulus adalah tes yang memang ada di source, bukan bukti bahwa seluruh target V4 telah selesai. Pairing akun nyata belum dilakukan.
+Hasil tes yang lulus adalah tes yang memang ada di source, bukan bukti bahwa seluruh target V4 telah selesai. Pairing WhatsApp dan koneksi Telegram dengan token nyata belum dilakukan. Command Telegram yang tersedia dipisahkan dari plugin WhatsApp.

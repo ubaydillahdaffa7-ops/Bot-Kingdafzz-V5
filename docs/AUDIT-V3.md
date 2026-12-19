@@ -17,7 +17,7 @@
 | Teks bot | `strings.js` | Kumpulan pesan bot | Pertahankan |
 | Auto-resbot | `autoresbot.js` | Sistem autoresbot lama | Pertahankan |
 | WhatsApp | `lib/connection.js`, `lib/zapo/*` | Engine yang digunakan adalah `zapo-js`, dengan lapisan kompatibilitas dan pengelolaan sesi | Pertahankan; bukan Baileys murni. QR/pairing harus diuji nyata sebelum dinyatakan siap |
-| Telegram | `lib/telegramBackup.js`, `lib/telegramWorker.js` | Backup Telegram dan worker Bot API polling dasar (`getMe`, `getUpdates`, `/start`, `/help`, `/ping`, `/status`) | Worker dasar tersedia; bukan pairing akun Telegram pribadi dan belum diuji dengan token nyata |
+| Telegram | `lib/telegramBackup.js`, `lib/telegramWorker.js` | Backup Telegram dan worker Bot API polling dasar (`getMe`, `getUpdates`, `/start`, `/help`, `/ping`, `/status`) | Worker Bot API tersedia terpisah dari plugin WhatsApp; bukan pairing akun Telegram pribadi dan belum diuji dengan token nyata |
 | Plugin | `plugins/` | 369 file JavaScript ditemukan | Pertahankan semua; tidak ada penghapusan otomatis |
 | Handler | `handle/` | 30 file JavaScript ditemukan | Pertahankan |
 | Library | `lib/` | 79 file JavaScript ditemukan pada pemeriksaan hitung folder | Pertahankan; audit dependensi per fitur lanjutan |
@@ -29,7 +29,7 @@
 ## Risiko dan batasan penting
 
 1. **Pairing WhatsApp:** source menggunakan `zapo-js`; belum dilakukan pairing akun nyata. Jangan menyatakan QR/pairing berhasil hanya dari pemeriksaan sintaks.
-2. **Telegram:** source yang ditemukan berhubungan dengan backup Telegram. Implementasi koneksi Telegram Bot API (`getMe`), worker persisten, dan UI pairing belum ada.
+2. **Telegram:** source yang ditemukan berhubungan dengan backup Telegram. Telegram memakai Bot API polling (`getMe`, `getUpdates`) dan command Telegram sendiri. Ini bukan koneksi akun Telegram pribadi; pengujian token nyata masih diperlukan.
 3. **Supabase:** skema V4 disediakan, tetapi dashboard lama belum otomatis menulis status/log/session ke skema tersebut.
 4. **Autentikasi dashboard:** dashboard memerlukan `DASHBOARD_PASSWORD` minimal 12 karakter. Gunakan HTTPS. Operasi database memerlukan `SUPABASE_SERVICE_ROLE_KEY` di secret server, bukan di browser.
 5. **Termux:** `package.json` masih memiliki dependency native/berat sebagai dependency utama. Mengubah semuanya menjadi optional tanpa mengubah semua import dapat membuat startup gagal; karena itu tidak dilakukan secara membabi buta.
