@@ -157,7 +157,7 @@ if (major < 20) {
     // Worker opsional dimulai hanya jika token/credential tersedia.
     try {
       const { startTelegramWorker } = await import('./lib/telegramWorker.js');
-      if (process.env.TELEGRAM_BOT_TOKEN) void startTelegramWorker();
+      if (process.env.TELEGRAM_BOT_TOKEN || config.TELEGRAM?.token) void startTelegramWorker();
     } catch (error) {
       warning('Telegram', `Worker tidak dapat dimulai: ${error?.message || error}`);
     }
