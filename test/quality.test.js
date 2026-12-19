@@ -106,3 +106,20 @@ test('branding dashboard menggunakan Dafzz-Bot', () => {
   assert.match(html, /DAFZZ-BOT/);
   assert.equal(pkg.name, 'dafzz-bot');
 });
+
+
+test('Telegram worker memakai token config atau environment tanpa memanggil plugin WhatsApp', () => {
+  const worker = fs.readFileSync(path.resolve('lib/telegramWorker.js'), 'utf8');
+  const entry = fs.readFileSync(path.resolve('index.js'), 'utf8');
+  assert.match(worker, /process\.env\.TELEGRAM_BOT_TOKEN \|\| config\.TELEGRAM\?\.token/);
+  assert.match(entry, /process\.env\.TELEGRAM_BOT_TOKEN \|\| config\.TELEGRAM\?\.token/);
+  assert.match(worker, /MENU TELEGRAM/);
+  assert.match(worker, /command WhatsApp tidak dijalankan di Telegram/);
+  assert.doesNotMatch(worker, /reloadPlugins|processMessage|plugins\/menu/);
+});
+
+test('WA_SESSION_PATH benar-benar digunakan untuk sesi WhatsApp utama', () => {
+  const source = fs.readFileSync(path.resolve('lib/connection.js'), 'utf8');
+  assert.match(source, /process\.env\.WA_SESSION_PATH/);
+  assert.match(source, /folder === 'session' && configuredSessionPath/);
+});
