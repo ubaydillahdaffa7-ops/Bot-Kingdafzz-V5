@@ -32,7 +32,7 @@ const PAIRING_CODE = '';
 const OWNER_NAME = 'Autoresbot';
 const NOMOR_BOT = ''; // 628xx nomor wa
 const DESTINATION = 'group'; // group , private, both
-const APIKEY = ''; // apikey dari autoresbot.com (paket apikey)
+const APIKEY = process.env.APIKEY || ''; // isi melalui Environment Render atau .env lokal
 const RATE_LIMIT = 3000; // 3 detik/chat
 const SIMILARITY = true; // Pencarian kemiripan command (true, false)
 // Jejak chat di console: tiap pesan dicetak MASUK -> LANJUT -> SELESAI/BERHENTI,
