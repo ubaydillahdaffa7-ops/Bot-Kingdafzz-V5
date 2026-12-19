@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import extract from 'extract-zip';
+import { execFileSync } from 'node:child_process';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const archive = path.join(root, 'Resbot MD Tele.zip');
@@ -13,7 +13,7 @@ if (!existsSync(archive)) {
 }
 
 mkdirSync(appDir, { recursive: true });
-await extract(archive, { dir: appDir });
+execFileSync('unzip', ['-oq', archive, '-d', appDir], { stdio: 'inherit' });
 
 const patch = (relativePath, transform) => {
   const file = path.join(appDir, relativePath);
