@@ -151,6 +151,15 @@ if (major < 20) {
       warning('Zapo', `Auto-update dilewati: ${error?.message || error}`);
     }
 
+    // Jalankan dashboard lebih awal agar Render segera menerima port HTTP.
+    // Dashboard tidak lagi menunggu validasi API Resbot atau koneksi WhatsApp.
+    try {
+      const { startDashboard } = await import('./dashboard/index.js');
+      await startDashboard();
+    } catch (err) {
+      warning('Dashboard', `Tidak dijalankan: ${err.message}`);
+    }
+
     const { start_app } = await import('./lib/startup.js');
     await start_app();
 
@@ -177,11 +186,6 @@ if (major < 20) {
       // abaikan — verifikasi hanya penyempurnaan
     }
 
-    // Dashboard web dijalankan paling akhir (menunggu bot terhubung) dan
-    // terpisah dari bot: kegagalan apa pun di sini tidak menghentikan bot.
-    import('./dashboard/index.js')
-      .then(({ startDashboard }) => startDashboard())
-      .catch((err) => warning('Dashboard', `Tidak dijalankan: ${err.message}`));
   } catch (err) {
     console.error('Error dalam proses start_app:', err.message);
     logError(err, { plugin: 'process', command: 'start_app' });
