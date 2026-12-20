@@ -1353,32 +1353,46 @@ $('#files-upload').addEventListener('change', async (e) => {
 // ═══ Log ═════════════════════════════════════════════
 async function loadLogs() {
   try {
-    const selected = $('#logs-select').value;
-    const { files } = await api('GET', '/system/logs');
-    $('#logs-select').replaceChildren(...files.map((f) => el('option', { value: f, text: f })));
-    $('#logs-select').classList.toggle('hidden', !files.length);
-    if (!files.length) {
-      $('#logs-content').textContent = 'Belum ada file log. Bagus, berarti belum ada error.';
+    const source = $('#logs-source').value;
+    const note = $('#logs-source-note');
+    const select = $('#logs-select');
+    if (source === 'hosting') {
+      select.classList.add('hidden');
+      note.textContent = 'Log aplikasi hosting Render (60 menit terakhir). Memerlukan RENDER_API_KEY di Environment.';
+      await showLog();
       return;
     }
-    $('#logs-select').value = files.includes(selected) ? selected : files[0];
+    note.textContent = 'Log aplikasi yang tersimpan di folder logs pada server.';
+    const selected = select.value;
+    const { files } = await api('GET', '/system/logs');
+    select.replaceChildren(...files.map((f) => el('option', { value: f, text: f })));
+    select.classList.toggle('hidden', !files.length);
+    if (!files.length) {
+      $('#logs-content').textContent = 'Belum ada file log lokal.';
+      return;
+    }
+    select.value = files.includes(selected) ? selected : files[0];
     await showLog();
   } catch (err) {
-    fail(err);
+    $('#logs-content').textContent = err?.message || String(err);
   }
 }
 
 async function showLog() {
   try {
-    const data = await api('GET', `/system/logs?file=${encodeURIComponent($('#logs-select').value)}`);
+    const source = $('#logs-source').value;
+    const data = source === 'hosting'
+      ? await api('GET', '/system/logs/hosting')
+      : await api('GET', `/system/logs?file=${encodeURIComponent($('#logs-select').value)}`);
     const box = $('#logs-content');
-    box.textContent = data.content || '(kosong)';
+    box.textContent = data.content || '(belum ada log)';
     box.scrollTop = box.scrollHeight;
   } catch (err) {
-    fail(err);
+    $('#logs-content').textContent = err?.message || String(err);
   }
 }
 $('#logs-select').addEventListener('change', showLog);
+$('#logs-source').addEventListener('change', loadLogs);
 $('#logs-refresh').addEventListener('click', loadLogs);
 
 
@@ -1397,8 +1411,45 @@ stringsPage = createFormPage({
   savedMessage: 'Strings disimpan. Restart bot agar perubahan berlaku.',
 });
 formPages = { config: configPage, strings: stringsPage };
+loadPairingStatus();
 
 // Mulai pairing memakai nilai yang sedang terlihat di form Config.
+async function loadPairingStatus() {
+  try {
+    const state = await api('GET', '/system/pairing/status');
+    const status = $('#config-pairing-status');
+    const result = $('#config-pairing-result');
+    const qr = $('#config-pairing-qr');
+    const code = $('#config-pairing-code');
+    const help = $('#config-pairing-help');
+    status.textContent = state.message || 'Status koneksi belum tersedia.';
+    result.classList.toggle('hidden', !['qr_ready', 'code_ready'].includes(state.status));
+    qr.classList.toggle('hidden', state.status !== 'qr_ready' || !state.qrDataUrl);
+    code.classList.toggle('hidden', state.status !== 'code_ready' || !state.pairingCode);
+    if (state.qrDataUrl && state.status === 'qr_ready') qr.src = state.qrDataUrl;
+    code.textContent = state.pairingCode || '';
+    help.textContent = state.status === 'qr_ready'
+      ? 'Buka WhatsApp di HP → Perangkat tertaut → Tautkan perangkat, lalu pindai QR ini.'
+      : state.status === 'code_ready'
+        ? 'Masukkan kode ini melalui menu Tautkan dengan nomor telepon di WhatsApp.'
+        : '';
+  } catch (err) {
+    $('#config-pairing-status').textContent = err?.message || String(err);
+  }
+}
+
+async function waitForPairingResult() {
+  const started = Date.now();
+  while (Date.now() - started < 90000) {
+    await new Promise((resolve) => setTimeout(resolve, 1800));
+    await loadPairingStatus();
+    const status = $('#config-pairing-status').textContent;
+    if (/berhasil terhubung|gagal membuat kode|membatasi permintaan/i.test(status)) break;
+    const result = await api('GET', '/system/pairing/status');
+    if (['qr_ready', 'code_ready', 'connected', 'error'].includes(result.status)) break;
+  }
+}
+
 $('#config-pairing-start').addEventListener('click', async () => {
   const btn = $('#config-pairing-start');
   const status = $('#config-pairing-status');
@@ -1431,6 +1482,7 @@ $('#config-pairing-start').addEventListener('click', async () => {
     });
     status.textContent = result.message || 'Permintaan pairing diterima.';
     toast('Proses pairing dimulai.');
+    await waitForPairingResult();
   } catch (err) {
     status.textContent = err?.message || 'Gagal memulai pairing.';
     fail(err);
