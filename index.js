@@ -113,7 +113,7 @@ if (major < 20) {
 
     await checkAndInstallModules([
       'follow-redirects',
-      'jimp@1.6.0',
+      'jimp@^1.6.0',
       'qrcode-reader',
       'wa-sticker-formatter',
       'api-autoresbot@1.0.6',
