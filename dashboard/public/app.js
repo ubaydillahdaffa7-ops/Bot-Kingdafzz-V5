@@ -1456,7 +1456,7 @@ $('#config-pairing-start').addEventListener('click', async () => {
   if (btn.disabled) return;
 
   const values = configPage.values;
-  const phone = String(values.NOMOR_BOT || '').replace(/\\D/g, '');
+  const phone = String(values.NOMOR_BOT || '').replace(/\D/g, '');
   const method = String(values.CONNECTION || '').toLowerCase();
   const pairingCode = String(values.PAIRING_CODE || '').trim().toUpperCase();
 
@@ -1495,7 +1495,7 @@ $('#config-pairing-start').addEventListener('click', async () => {
 
 const PAGES = {
   dashboard: { title: 'Dashboard', load: loadDashboard },
-  config: { title: 'Config', load: () => configPage.load() },
+  config: { title: 'Config', load: async () => { await configPage.load(); await loadPairingStatus(); } },
   custom: { title: 'Custom', load: loadCustom },
   strings: { title: 'Strings', load: () => stringsPage.load() },
   files: { title: 'File Manager', load: () => loadFiles(state.filesPath) },
