@@ -114,6 +114,14 @@ function createSystemRouter({ rootDir, config, runtime }) {
     }
 
     const existing = sessions.get('session');
+    const pairingState = global.dafzzPairingState;
+    if (pairingState?.status === 'cooldown' && Number(pairingState.retryAt) > Date.now()) {
+      return res.status(429).json({
+        error: pairingState.message || 'WhatsApp sedang membatasi permintaan kode. Tunggu sebelum mencoba lagi.',
+        retryAt: pairingState.retryAt,
+        connected: false,
+      });
+    }
     const wasConnected = global.statusConnected?.[config.phone_number_bot] === true;
 
     if (wasConnected && existing) {
