@@ -99,7 +99,7 @@ function createSystemRouter({ rootDir, config, runtime }) {
 
   // Mulai pairing dari dashboard tanpa membuat socket WhatsApp ganda.
   router.post('/pairing/start', async (req, res) => {
-    const phone = String(req.body?.phone || '').replace(/\\D/g, '');
+    const phone = String(req.body?.phone || '').replace(/\D/g, '');
     const method = String(req.body?.method || '').toLowerCase();
     const pairingCode = String(req.body?.pairingCode || '').replace(/-/g, '').trim().toUpperCase();
 
