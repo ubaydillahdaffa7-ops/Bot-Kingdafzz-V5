@@ -1446,7 +1446,7 @@ async function waitForPairingResult() {
     const status = $('#config-pairing-status').textContent;
     if (/berhasil terhubung|gagal membuat kode|membatasi permintaan/i.test(status)) break;
     const result = await api('GET', '/system/pairing/status');
-    if (['qr_ready', 'code_ready', 'connected', 'error'].includes(result.status)) break;
+    if (['qr_ready', 'code_ready', 'connected', 'error', 'cooldown'].includes(result.status)) break;
   }
 }
 
