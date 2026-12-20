@@ -114,31 +114,67 @@ function createSystemRouter({ rootDir, config, runtime }) {
     }
 
     const existing = sessions.get('session');
-    if (existing) {
-      const connected = global.statusConnected?.[config.phone_number_bot] === true;
+    const wasConnected = global.statusConnected?.[config.phone_number_bot] === true;
+
+    if (wasConnected && existing) {
       return res.status(409).json({
-        error: connected
-          ? 'WhatsApp sudah terhubung. Putuskan sesi dari perangkat tertaut sebelum pairing ulang.'
-          : 'Koneksi WhatsApp sedang berjalan atau mencoba menyambung. Tunggu proses reconnect; jangan membuat sesi ganda.',
-        connected,
+        error: 'WhatsApp sudah terhubung. Bot tidak akan memutus sesi aktif hanya untuk meminta kode baru.',
+        connected: true,
       });
     }
 
+    // Terapkan konfigurasi sebelum memicu reconnect. Startup sudah membuat
+    // socket utama; menolak semua socket yang ada membuat tombol pairing tidak
+    // pernah bisa memulihkan socket yang gagal. Tutup socket lama secara normal
+    // agar handler connection.close yang sudah terpasang menjalankan satu
+    // reconnect saja — jangan membuat socket kedua secara manual.
     config.phone_number_bot = phone;
     config.type_connection = method;
     config.pairing_code = pairingCode;
     config.owner_number = [phone];
+    global.statusConnected = global.statusConnected || {};
+    global.statusConnected[phone] = false;
+    global.dafzzPairingState = {
+      ...(global.dafzzPairingState || {}),
+      status: 'waiting',
+      method,
+      phone,
+      qrDataUrl: null,
+      pairingCode: null,
+      message: existing
+        ? 'Mengulang koneksi WhatsApp yang belum aktif...'
+        : 'Memulai koneksi WhatsApp...',
+      updatedAt: Date.now(),
+    };
 
     try {
+      if (existing) {
+        if (!existing.ws?.close) {
+          throw new Error('Socket lama tidak menyediakan fungsi close; reconnect otomatis tidak aman.');
+        }
+        await existing.ws.close();
+        return res.status(202).json({
+          ok: true,
+          method,
+          message: 'Socket lama ditutup. Sistem sedang menyambungkan ulang dengan konfigurasi terbaru.',
+        });
+      }
+
       await connectToWhatsApp('session');
       return res.status(202).json({
         ok: true,
         method,
         message: method === 'qr'
-          ? 'Proses koneksi QR dimulai. Pantau Log Render untuk QR dan status koneksi.'
-          : 'Permintaan pairing code dimulai. Pantau Log Render untuk kode dan status koneksi.',
+          ? 'Proses koneksi QR dimulai. Pantau status pairing dan log server.'
+          : 'Permintaan pairing code dimulai. Pantau status pairing dan log server.',
       });
     } catch (error) {
+      global.dafzzPairingState = {
+        ...(global.dafzzPairingState || {}),
+        status: 'error',
+        message: `Gagal memulai koneksi WhatsApp: ${error?.message || error}`,
+        updatedAt: Date.now(),
+      };
       throw new HttpError(500, `Gagal memulai koneksi WhatsApp: ${error?.message || error}`);
     }
   });
