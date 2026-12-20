@@ -1398,6 +1398,49 @@ stringsPage = createFormPage({
 });
 formPages = { config: configPage, strings: stringsPage };
 
+// Mulai pairing memakai nilai yang sedang terlihat di form Config.
+$('#config-pairing-start').addEventListener('click', async () => {
+  const btn = $('#config-pairing-start');
+  const status = $('#config-pairing-status');
+  if (btn.disabled) return;
+
+  const values = configPage.values;
+  const phone = String(values.NOMOR_BOT || '').replace(/\\D/g, '');
+  const method = String(values.CONNECTION || '').toLowerCase();
+  const pairingCode = String(values.PAIRING_CODE || '').trim().toUpperCase();
+
+  if (!phone) return toast('Isi Nomor Bot terlebih dahulu.', true);
+  if (!['qr', 'pairing'].includes(method)) return toast('Pilih metode koneksi terlebih dahulu.', true);
+
+  btn.disabled = true;
+  btn.classList.add('loading');
+  btn.querySelector('.btn-text').textContent = 'Memulai...';
+  status.textContent = 'Menyimpan konfigurasi dan memeriksa sesi WhatsApp...';
+  try {
+    const dirty = {};
+    for (const key of configPage.dirtyKeys()) dirty[key] = configPage.values[key];
+    if (Object.keys(dirty).length) {
+      await api('PUT', '/system/config', { values: dirty });
+      await configPage.load(true);
+    }
+
+    const result = await api('POST', '/system/pairing/start', {
+      phone,
+      method,
+      pairingCode,
+    });
+    status.textContent = result.message || 'Permintaan pairing diterima.';
+    toast('Proses pairing dimulai.');
+  } catch (err) {
+    status.textContent = err?.message || 'Gagal memulai pairing.';
+    fail(err);
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove('loading');
+    btn.querySelector('.btn-text').textContent = 'Mulai Pairing';
+  }
+});
+
 const PAGES = {
   dashboard: { title: 'Dashboard', load: loadDashboard },
   config: { title: 'Config', load: () => configPage.load() },
