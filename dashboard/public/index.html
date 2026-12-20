@@ -95,6 +95,11 @@
                 </button>
               </div>
               <div id="config-pairing-status" class="muted small" role="status">Belum ada proses pairing yang dimulai dari halaman ini.</div>
+              <div id="config-pairing-result" class="pairing-result hidden">
+                <img id="config-pairing-qr" class="pairing-qr hidden" alt="QR WhatsApp untuk ditautkan" />
+                <div id="config-pairing-code" class="pairing-code hidden"></div>
+                <p id="config-pairing-help" class="muted small"></p>
+              </div>
             </div>
             <div id="config-savebar" class="savebar hidden">
               <span id="config-dirty"></span>
@@ -224,9 +229,14 @@
           <section id="page-logs" class="page hidden">
             <div class="card">
               <div class="card-head wrap">
+                <select id="logs-source" aria-label="Sumber log">
+                  <option value="bot">Log Aplikasi Bot</option>
+                  <option value="hosting">Log Hosting Render</option>
+                </select>
                 <select id="logs-select"></select>
                 <button id="logs-refresh" class="btn small"><i data-icon="refresh"></i><span>Muat ulang</span></button>
               </div>
+              <p id="logs-source-note" class="muted small">Log aplikasi yang tersimpan di folder logs pada server.</p>
               <pre id="logs-content" class="code logs"></pre>
             </div>
           </section>
