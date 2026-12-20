@@ -89,6 +89,14 @@ function createSystemRouter({ rootDir, config, runtime }) {
     res.json({ categories: readConfigForm(fs.readFileSync(configFile, 'utf-8')) });
   });
 
+  router.get('/pairing/status', (req, res) => {
+    const state = global.dafzzPairingState || {
+      status: 'idle', method: null, phone: config.phone_number_bot || null,
+      qrDataUrl: null, pairingCode: null, message: 'Belum ada status koneksi.',
+    };
+    res.json(state);
+  });
+
   // Mulai pairing dari dashboard tanpa membuat socket WhatsApp ganda.
   router.post('/pairing/start', async (req, res) => {
     const phone = String(req.body?.phone || '').replace(/\\D/g, '');
@@ -146,6 +154,45 @@ function createSystemRouter({ rootDir, config, runtime }) {
     }
     if (result.changed.length) writeConfigFile(rootDir, result.source);
     res.json({ ok: true, changed: result.changed });
+  });
+
+  router.get('/logs/hosting', async (req, res) => {
+    const apiKey = process.env.RENDER_API_KEY;
+    const ownerId = process.env.RENDER_OWNER_ID || 'tea-dbk8ocvf3r2c7391ors0';
+    const serviceId = process.env.RENDER_SERVICE_ID || 'srv-dcj3gk3tqb8s73b6al90';
+    if (!apiKey) {
+      return res.status(424).json({
+        error: 'Log hosting belum tersambung. Tambahkan RENDER_API_KEY di Environment Render. Kunci API disimpan di server dan tidak ditampilkan di dashboard.',
+        configured: false,
+      });
+    }
+    const params = new URLSearchParams({
+      ownerId,
+      direction: 'backward',
+      limit: '100',
+      type: 'app',
+      startTime: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+      endTime: new Date().toISOString(),
+    });
+    params.append('resource', serviceId);
+    const response = await fetch(`https://api.render.com/v1/logs?${params}`, {
+      headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '');
+      return res.status(response.status).json({
+        error: `Render Logs API menolak permintaan (HTTP ${response.status}). Periksa RENDER_API_KEY dan akses workspace.`,
+        detail: detail.slice(0, 300),
+        configured: true,
+      });
+    }
+    const data = await response.json();
+    const content = (data.logs || [])
+      .map((item) => `[${item.timestamp}] ${item.message}`)
+      .reverse()
+      .join('\\n');
+    res.json({ content, count: data.logs?.length || 0, hasMore: Boolean(data.hasMore), source: 'Render Hosting' });
   });
 
   router.get('/logs', (req, res) => {
