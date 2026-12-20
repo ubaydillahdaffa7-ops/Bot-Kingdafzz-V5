@@ -31,7 +31,7 @@ const CONNECTION = 'pairing'; // qr atau pairing
 const PAIRING_CODE = '';
 const OWNER_NAME = 'Autoresbot';
 const NOMOR_BOT = ''; // 628xx nomor wa
-const DESTINATION = 'group'; // group , private, both
+const DESTINATION = 'both'; // group , private, both
 const APIKEY = process.env.APIKEY || ''; // isi melalui Environment Render atau .env lokal
 const RATE_LIMIT = 3000; // 3 detik/chat
 const SIMILARITY = true; // Pencarian kemiripan command (true, false)
@@ -208,6 +208,10 @@ if (process.env.BOT_PREFIX) {
 if (process.env.OWNER_NUMBER) {
   config.phone_number_bot = process.env.OWNER_NUMBER;
   config.owner_number = [process.env.OWNER_NUMBER];
+}
+if (process.env.BOT_DESTINATION) {
+  const destination = process.env.BOT_DESTINATION.trim().toLowerCase();
+  if (['group', 'private', 'both'].includes(destination)) config.bot_destination = destination;
 }
 if (process.env.TELEGRAM_BOT_TOKEN) config.TELEGRAM.token = process.env.TELEGRAM_BOT_TOKEN;
 if (process.env.TELEGRAM_CHAT_ID) config.TELEGRAM.chat_id = process.env.TELEGRAM_CHAT_ID;
