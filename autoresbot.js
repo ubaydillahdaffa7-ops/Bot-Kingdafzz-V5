@@ -139,7 +139,9 @@ async function processMessage(sock, messageInfo) {
     messageInfo;
 
   const isPremiumUsers = isPremiumUser(senderLid);
-  const isOwnerUsers = isOwner(senderLid);
+  // WhatsApp dapat menyajikan identitas pengirim sebagai LID atau nomor.
+  // Periksa keduanya agar OWNER_NUMBER tetap dikenali di chat pribadi maupun grup.
+  const isOwnerUsers = isOwner(senderLid) || isOwner(sender);
 
   // ─── Deteksi DEV MODE (hanya log, TIDAK menindak) ──────────────────────
   // Di mode development, laporkan ke console kalau serialize MENGENALI pesan
