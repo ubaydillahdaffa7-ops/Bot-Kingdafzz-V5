@@ -9,6 +9,8 @@ import express from 'express';
 import { getDb } from '../../lib/database.js';
 import { HttpError, writeConfigFile } from '../lib/files.js';
 import { ConfigFormError, readConfigForm, applyConfigForm } from '../lib/configForm.js';
+import { sessions } from '../../lib/cache.js';
+import { connectToWhatsApp } from '../../lib/connection.js';
 
 const MAX_LOG_LINES = 500;
 const PLUGIN_CACHE_MS = 60 * 1000;
@@ -85,6 +87,52 @@ function createSystemRouter({ rootDir, config, runtime }) {
 
   router.get('/config', (req, res) => {
     res.json({ categories: readConfigForm(fs.readFileSync(configFile, 'utf-8')) });
+  });
+
+  // Mulai pairing dari dashboard tanpa membuat socket WhatsApp ganda.
+  router.post('/pairing/start', async (req, res) => {
+    const phone = String(req.body?.phone || '').replace(/\\D/g, '');
+    const method = String(req.body?.method || '').toLowerCase();
+    const pairingCode = String(req.body?.pairingCode || '').replace(/-/g, '').trim().toUpperCase();
+
+    if (phone.length < 8 || phone.length > 15) {
+      throw new HttpError(400, 'Nomor WhatsApp tidak valid.');
+    }
+    if (!['qr', 'pairing'].includes(method)) {
+      throw new HttpError(400, 'Metode koneksi tidak valid.');
+    }
+    if (pairingCode && !/^[1-9A-HJ-NP-TV-Z]{8}$/.test(pairingCode)) {
+      throw new HttpError(400, 'Kode pairing harus tepat 8 karakter dan tidak boleh mengandung 0, I, O, atau U.');
+    }
+
+    const existing = sessions.get('session');
+    if (existing) {
+      const connected = global.statusConnected?.[config.phone_number_bot] === true;
+      return res.status(409).json({
+        error: connected
+          ? 'WhatsApp sudah terhubung. Putuskan sesi dari perangkat tertaut sebelum pairing ulang.'
+          : 'Koneksi WhatsApp sedang berjalan atau mencoba menyambung. Tunggu proses reconnect; jangan membuat sesi ganda.',
+        connected,
+      });
+    }
+
+    config.phone_number_bot = phone;
+    config.type_connection = method;
+    config.pairing_code = pairingCode;
+    config.owner_number = [phone];
+
+    try {
+      await connectToWhatsApp('session');
+      return res.status(202).json({
+        ok: true,
+        method,
+        message: method === 'qr'
+          ? 'Proses koneksi QR dimulai. Pantau Log Render untuk QR dan status koneksi.'
+          : 'Permintaan pairing code dimulai. Pantau Log Render untuk kode dan status koneksi.',
+      });
+    } catch (error) {
+      throw new HttpError(500, `Gagal memulai koneksi WhatsApp: ${error?.message || error}`);
+    }
   });
 
   router.put('/config', (req, res) => {
