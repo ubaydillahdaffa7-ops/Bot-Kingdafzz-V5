@@ -27,7 +27,7 @@ const SCHEMA = [
     title: 'Bot & Koneksi',
     icon: 'bot',
     fields: [
-      { const: 'NOMOR_BOT', label: 'Nomor Bot', type: 'phone', help: 'Format 628xxx, tanpa + atau spasi.' },
+      { const: 'NOMOR_BOT', label: 'Nomor WhatsApp yang akan ditautkan', type: 'phone', help: 'Nomor yang akan menjadi akun bot. Terpisah dari OWNER_NUMBER.' },
       {
         const: 'CONNECTION',
         label: 'Metode Koneksi',
