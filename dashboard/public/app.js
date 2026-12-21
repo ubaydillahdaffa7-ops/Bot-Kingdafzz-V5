@@ -1426,6 +1426,7 @@ async function loadPairingStatus() {
     result.classList.toggle('hidden', !['qr_ready', 'code_ready'].includes(state.status));
     qr.classList.toggle('hidden', state.status !== 'qr_ready' || !state.qrDataUrl);
     code.classList.toggle('hidden', state.status !== 'code_ready' || !state.pairingCode);
+    $('#config-pairing-copy').classList.toggle('hidden', state.status !== 'code_ready' || !state.pairingCode);
     if (state.qrDataUrl && state.status === 'qr_ready') qr.src = state.qrDataUrl;
     code.textContent = state.pairingCode || '';
     help.textContent = state.status === 'qr_ready'
@@ -1440,15 +1441,47 @@ async function loadPairingStatus() {
 
 async function waitForPairingResult() {
   const started = Date.now();
-  while (Date.now() - started < 90000) {
+  while (Date.now() - started < 120000) {
     await new Promise((resolve) => setTimeout(resolve, 1800));
     await loadPairingStatus();
-    const status = $('#config-pairing-status').textContent;
-    if (/berhasil terhubung|gagal membuat kode|membatasi permintaan/i.test(status)) break;
     const result = await api('GET', '/system/pairing/status');
-    if (['qr_ready', 'code_ready', 'connected', 'error', 'cooldown'].includes(result.status)) break;
+    if (['connected', 'error', 'cooldown'].includes(result.status)) break;
   }
 }
+
+// Perbesar QR saat diketuk agar mudah dipindai dari layar HP.
+$('#config-pairing-qr').addEventListener('click', () => {
+  const qr = $('#config-pairing-qr');
+  if (!qr.src) return;
+  const image = el('img', { class: 'pairing-qr-large', src: qr.src, alt: 'QR WhatsApp ukuran besar' });
+  openModal('QR WhatsApp', image, [
+    el('button', { class: 'btn primary', text: 'Tutup', onclick: closeModal }),
+  ], true);
+});
+
+// Tombol salin kode pairing dengan fallback untuk browser tanpa Clipboard API.
+$('#config-pairing-copy').addEventListener('click', async () => {
+  const value = $('#config-pairing-code').textContent.trim();
+  if (!value) return;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value);
+    } else {
+      const field = document.createElement('textarea');
+      field.value = value;
+      field.style.position = 'fixed';
+      field.style.opacity = '0';
+      document.body.append(field);
+      field.select();
+      const copied = document.execCommand('copy');
+      field.remove();
+      if (!copied) throw new Error('Browser tidak mengizinkan penyalinan otomatis.');
+    }
+    toast('Kode pairing berhasil disalin.');
+  } catch (error) {
+    toast(error?.message || 'Gagal menyalin kode pairing.', true);
+  }
+});
 
 $('#config-pairing-start').addEventListener('click', async () => {
   const btn = $('#config-pairing-start');
