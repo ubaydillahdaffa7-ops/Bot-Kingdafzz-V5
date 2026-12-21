@@ -139,7 +139,7 @@ function createSystemRouter({ rootDir, config, runtime }) {
     config.phone_number_bot = phone;
     config.type_connection = method;
     config.pairing_code = pairingCode;
-    config.owner_number = [phone];
+    // Jangan mengubah daftar owner berdasarkan nomor yang sedang ditautkan.
     global.statusConnected = global.statusConnected || {};
     global.statusConnected[phone] = false;
     global.dafzzPairingState = {
