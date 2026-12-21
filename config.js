@@ -206,8 +206,12 @@ if (process.env.BOT_PREFIX) {
   config.status_prefix = true;
 }
 if (process.env.OWNER_NUMBER) {
-  config.phone_number_bot = process.env.OWNER_NUMBER;
-  config.owner_number = [process.env.OWNER_NUMBER];
+  // OWNER_NUMBER hanya identitas pemilik/admin, bukan target pairing.
+  // Nomor bot dipilih terpisah dari dashboard saat pengguna memulai pairing.
+  const ownerNumber = String(process.env.OWNER_NUMBER).replace(/\D/g, '');
+  if (ownerNumber.length >= 8 && ownerNumber.length <= 15) {
+    config.owner_number = [ownerNumber];
+  }
 }
 if (process.env.BOT_DESTINATION) {
   const destination = process.env.BOT_DESTINATION.trim().toLowerCase();
